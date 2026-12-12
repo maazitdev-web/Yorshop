@@ -2,21 +2,48 @@
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
-const authRoutes = require("./routes/authRoutes");
 
 const { testDatabaseConnection } = require("./config/db");
-
+const authRoutes = require("./routes/authRoutes");
+const { protect, adminOnly } = require("./middleware/authMiddleware");
+const adminRoutes = require("./routes/adminRoutes");
+const productRoutes = require("./routes/productRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const customerRoutes = require("./routes/customerRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 const app = express();
+
 
 // ---------- Middleware ----------
 app.use(cors({
     origin: true,
     credentials: true
 }));
-app.use("/api/auth", authRoutes);
 
+// Parse request bodies BEFORE mounting routes
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// ---------- API Routes ----------
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/customers", customerRoutes);
+app.use("/api/notifications", notificationRoutes);
+
+// ---------- Protected Admin Test ----------
+app.get("/api/admin/test", protect, adminOnly, (req, res) => {
+    res.json({
+        success: true,
+        message: "Admin authentication verified successfully.",
+        admin: {
+            id: req.user.id,
+            email: req.user.email,
+            role: req.user.role
+        }
+    });
+});
 
 // ---------- Health Check ----------
 app.get("/", (req, res) => {
